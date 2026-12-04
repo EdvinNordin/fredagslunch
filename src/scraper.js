@@ -22,8 +22,7 @@ const ALLOWED_RESTAURANT_KEYS = new Set([
 
 const ALWAYS_INCLUDE_RESTAURANTS = [
   "Ramen Café",
-  "Droskan",
-  "Sen Street Kitchen",
+  "Två Fiskare",
 ];
 
 function normalizeSpace(value) {
