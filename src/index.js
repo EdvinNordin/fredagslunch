@@ -2,6 +2,7 @@ import dotenv from "dotenv";
 import { App } from "@slack/bolt";
 import cron from "node-cron";
 import { getTodayLunchOptions } from "./scraper.js";
+import { isBeforeScheduledPollClose } from "./schedule.js";
 import {
   buildInteractiveLunchPollMessage,
   buildLunchSlackMessage,
@@ -168,20 +169,6 @@ async function postLunchPoll({ client, channel, createdBy, scheduled = false }) 
   return { status: "posted", poll };
 }
 
-function isWithinScheduledPollWindow(timezone) {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: timezone,
-    weekday: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23"
-  }).formatToParts(new Date());
-  const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
-  const minuteOfDay = Number(values.hour) * 60 + Number(values.minute);
-
-  return values.weekday === "Fri" && minuteOfDay >= 14 * 60 + 55 && minuteOfDay < 15 * 60;
-}
-
 async function configureScheduledPoll() {
   if (!process.argv.includes("--scheduled-run")) {
     return;
@@ -197,12 +184,6 @@ async function configureScheduledPoll() {
   }
 
   const timezone = process.env.SCHEDULED_POLL_TIMEZONE || "Europe/Stockholm";
-  if (!isWithinScheduledPollWindow(timezone)) {
-    console.warn(`Scheduled run started outside its Friday 14:55-15:00 window (${timezone}); stopping without posting.`);
-    await app.stop();
-    return;
-  }
-
   const stopExpression = process.env.SCHEDULED_POLL_STOP_CRON || "0 15 * * 5";
   if (!cron.validate(stopExpression)) {
     console.error(`Invalid SCHEDULED_POLL_STOP_CRON expression: ${stopExpression}`);
@@ -211,6 +192,12 @@ async function configureScheduledPoll() {
   }
 
   try {
+    if (!isBeforeScheduledPollClose(new Date(), timezone, stopExpression)) {
+      console.warn(`Scheduled run started at or after its close time (${stopExpression}, ${timezone}); stopping without posting.`);
+      await app.stop();
+      return;
+    }
+
     scheduledPollStopTask = cron.schedule(stopExpression, async () => {
       console.log(`Closing open polls in ${channel} at ${stopExpression} (${timezone}).`);
       try {

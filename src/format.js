@@ -137,7 +137,7 @@ export function buildInteractiveLunchPollMessage(poll) {
     `*Lunchpoll för ${menuDateText}*`,
     poll.closed
       ? "Omröstningen är stängd. Slutresultatet visas nedan."
-      : "Klicka på röstsiffran bredvid ett eller flera alternativ för att rösta. Klicka igen för att ta bort din röst."
+      : "Röstningen är öppen till 11.45, sedan går vi 12.00"
   ];
 
   for (const [index, option] of poll.options.entries()) {

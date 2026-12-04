@@ -7,6 +7,9 @@ LABEL="com.fredagslunch.poll"
 PLIST_DIR="$HOME/Library/LaunchAgents"
 PLIST_PATH="$PLIST_DIR/$LABEL.plist"
 LOG_DIR="$PROJECT_DIR/.data"
+START_WEEKDAY=5
+START_HOUR=10
+START_MINUTE=00
 
 if [[ -z "$NODE_BIN" ]]; then
   print -u2 "Node.js is not on PATH; install Node.js before setting up the schedule."
@@ -44,11 +47,11 @@ cat > "$PLIST_PATH" <<PLIST
   <key>StartCalendarInterval</key>
   <dict>
     <key>Weekday</key>
-    <integer>5</integer>
+    <integer>$START_WEEKDAY</integer>
     <key>Hour</key>
-    <integer>14</integer>
+    <integer>$START_HOUR</integer>
     <key>Minute</key>
-    <integer>55</integer>
+    <integer>$START_MINUTE</integer>
   </dict>
   <key>RunAtLoad</key>
   <false/>
@@ -64,5 +67,5 @@ PLIST
 
 launchctl bootout "gui/$(id -u)/$LABEL" >/dev/null 2>&1 || true
 launchctl bootstrap "gui/$(id -u)" "$PLIST_PATH"
-print "Installed $LABEL: starts the scheduled poll Friday at 14:55; closes polls at 15:00 and stops the socket after results post."
+printf 'Installed %s: starts the scheduled poll Friday at %02d:%02d; closes at the configured time and stops after results post.\n' "$LABEL" "$START_HOUR" "$START_MINUTE"
 print "Logs: $LOG_DIR/scheduled-poll.log"
